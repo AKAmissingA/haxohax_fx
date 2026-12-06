@@ -1,0 +1,38 @@
+name: 24/7 Autonomous OANDA Paper Trading Bot
+
+on:
+  schedule:
+    - cron: '30 21 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-oanda-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install numpy pandas yfinance tzdata
+
+      - name: Run 24/7 Autonomous OANDA Paper Bot
+        env:
+          OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
+          OANDA_ACCOUNT_ID: ${{ secrets.OANDA_ACCOUNT_ID }}
+        run: python paper_bot_24_7.py
+
+      - name: Commit updated brain weights
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add trained_deep_brain.pkl
+          git diff --quiet && git diff --staged --quiet || git commit -m "Update trained_deep_brain.pkl after live session"
+          git push
