@@ -5,6 +5,10 @@ on:
     - cron: '30 21 * * 1-5'
   workflow_dispatch:
 
+concurrency:
+  group: oanda-trading-bot
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -34,5 +38,8 @@ jobs:
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add trained_deep_brain.pkl
-          git diff --quiet && git diff --staged --quiet || git commit -m "Update trained_deep_brain.pkl after live session"
-          git push
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "Update trained_deep_brain.pkl after live session"
+            git pull --rebase origin main
+            git push
+          fi
